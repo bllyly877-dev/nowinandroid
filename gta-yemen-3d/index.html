@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <title>GTA Yemen 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #091018; color: #fff; font-family: Tahoma, Arial, sans-serif; }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #menu { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(8,12,18,.82); backdrop-filter: blur(7px); }
+    .card { width: min(720px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: rgba(13,18,28,.94); padding: 18px; }
+    h1 { margin: 0 0 4px; font-size: clamp(24px, 5vw, 44px); } .subtitle { margin: 0 0 16px; color: #f4c95d; }
+    .grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; } .panel { border: 1px solid rgba(255,255,255,.11); border-radius: 12px; padding: 12px; }
+    .panel h2 { margin: 0 0 10px; font-size: 16px; color: #f4c95d; } .choices { display: flex; flex-wrap: wrap; gap: 7px; }
+    button, select { font: inherit; } .choice { border: 1px solid rgba(255,255,255,.18); border-radius: 9px; background: rgba(255,255,255,.07); color: #fff; padding: 8px 10px; cursor: pointer; }
+    .choice.active { background: #dc7b27; border-color: #ffad55; } .field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; margin: 9px 0; font-size: 14px; }
+    select { max-width: 210px; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: #171e29; color: #fff; padding: 6px 8px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; } .primary { flex: 1; border: 0; border-radius: 12px; background: #1da44f; color: #fff; font-weight: 800; padding: 12px; cursor: pointer; }
+    .secondary { border: 1px solid rgba(255,255,255,.22); border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; padding: 12px; cursor: pointer; }
+    #hud { display: none; position: fixed; inset: 0; z-index: 10; pointer-events: none; } .stats { position: absolute; top: 12px; right: 12px; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; background: rgba(7,11,17,.72); padding: 8px 12px; }
+    #speed { position: absolute; left: 14px; bottom: 118px; min-width: 115px; text-align: center; border-radius: 12px; border: 1px solid rgba(244,201,93,.5); background: rgba(7,11,17,.78); padding: 8px; } #speed b { display: block; color: #f4c95d; font-size: 28px; }
+    #controls { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; pointer-events: none; } .touch { display: flex; gap: 8px; pointer-events: auto; }
+    .touch button { width: 58px; height: 58px; border: 2px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(12,18,27,.82); color: #fff; font-size: 16px; touch-action: none; }
+    .touch button.gas { height: 72px; border-color: #37b66a; } .touch button.brake { height: 64px; border-color: #d84d43; }
+    @media (max-width:700px){ .grid{grid-template-columns:1fr}.card{padding:12px} }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="menu">
+    <div class="card">
+      <h1>🇾🇪 GTA YEMEN 3D</h1><p class="subtitle">مشهد يمني تفاعلي قابل للقيادة</p>
+      <div class="grid">
+        <section class="panel"><h2>🚘 السيارة</h2><div class="choices" id="cars">
+          <button class="choice active" data-car="شاص 70">شاص 70</button><button class="choice" data-car="هايلكس">هايلكس</button><button class="choice" data-car="لاندكروزر V8">لاندكروزر V8</button><button class="choice" data-car="برادو">برادو</button>
+        </div><h2 style="margin-top:12px">🎨 اللون</h2><div class="choices" id="colors">
+          <button class="choice active" data-color="#d5c4a3">بيج</button><button class="choice" data-color="#f1f1ef">أبيض</button><button class="choice" data-color="#20252b">أسود</button><button class="choice" data-color="#9d2928">أحمر</button>
+        </div></section>
+        <section class="panel"><h2>🗺️ الموقع والطقس</h2>
+          <div class="field"><span>المنطقة</span><select id="city"><option value="صنعاء القديمة">صنعاء القديمة</option><option value="عدن الساحلية">عدن الساحلية</option><option value="تعز">تعز</option><option value="مأرب">مأرب</option></select></div>
+          <div class="field"><span>الطقس</span><select id="weather"><option value="clear">مشمس</option><option value="rain">ممطر</option><option value="sandstorm">عاصفة رملية</option></select></div>
+          <div class="field"><span>الجودة</span><select id="quality"><option value="high">عالية</option><option value="medium">متوسطة</option><option value="low">منخفضة</option></select></div>
+        </section>
+      </div>
+      <div class="actions"><button class="secondary" id="save">💾 حفظ</button><button class="primary" id="start">ابدأ القيادة ▶</button><button class="secondary" id="reset">إعادة الضبط</button></div>
+    </div>
+  </div>
+  <div id="hud">
+    <div class="stats"><b id="location">صنعاء القديمة</b> · 13:00<br>💰 <b>15,000</b> ريال</div>
+    <div id="speed"><b id="speedValue">0</b> كم/ساعة</div>
+    <div id="controls">
+      <div class="touch"><button data-key="left">يسار</button><button data-key="right">يمين</button></div>
+      <div class="touch"><button id="menuButton">القائمة</button></div>
+      <div class="touch"><button class="brake" data-key="brake">فرامل</button><button class="gas" data-key="gas">بنزين</button></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+    let w=0,h=0,dpr=1,started=false;
+    const state={car:'شاص 70',color:'#d5c4a3',city:'صنعاء القديمة',weather:'clear',quality:'high'};
+    const saved=JSON.parse(localStorage.getItem('gtaYemenSave')||'{}');
+    Object.assign(state,saved);
+    const input={left:false,right:false,gas:false,brake:false};
+    let speed=0,yaw=0,roadOffset=0,last=performance.now();
+
+    function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}
+    addEventListener('resize',resize);resize();
+
+    document.querySelectorAll('#cars .choice').forEach(b=>b.onclick=()=>{document.querySelectorAll('#cars .choice').forEach(v=>v.classList.remove('active'));b.classList.add('active');state.car=b.dataset.car});
+    document.querySelectorAll('#colors .choice').forEach(b=>b.onclick=()=>{document.querySelectorAll('#colors .choice').forEach(v=>v.classList.remove('active'));b.classList.add('active');state.color=b.dataset.color});
+    document.getElementById('city').onchange=e=>{state.city=e.target.value;document.getElementById('location').textContent=state.city};
+    document.getElementById('weather').onchange=e=>state.weather=e.target.value;
+    document.getElementById('quality').onchange=e=>state.quality=e.target.value;
+    document.getElementById('save').onclick=()=>{localStorage.setItem('gtaYemenSave',JSON.stringify(state));const b=document.getElementById('save');b.textContent='تم الحفظ ✓';setTimeout(()=>b.textContent='💾 حفظ',1600)};
+    document.getElementById('reset').onclick=()=>{localStorage.removeItem('gtaYemenSave');location.reload()};
+    document.getElementById('start').onclick=()=>{started=true;document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';document.getElementById('location').textContent=state.city};
+    document.getElementById('menuButton').onclick=()=>{started=false;document.getElementById('hud').style.display='none';document.getElementById('menu').style.display='grid'};
+
+    document.querySelectorAll('[data-key]').forEach(el=>{
+      const key=el.dataset.key;
+      el.addEventListener('touchstart',e=>{e.preventDefault();input[key]=true},{passive:false});
+      el.addEventListener('touchend',()=>input[key]=false);
+      el.addEventListener('mousedown',()=>input[key]=true);el.addEventListener('mouseup',()=>input[key]=false);el.addEventListener('mouseleave',()=>input[key]=false);
+    });
+    addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')input.left=true;if(e.code==='ArrowRight'||e.code==='KeyD')input.right=true;if(e.code==='ArrowUp'||e.code==='KeyW')input.gas=true;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')input.brake=true});
+    addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')input.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')input.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')input.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')input.brake=false});
+
+    function sky(){
+      if(state.weather==='rain'){ctx.fillStyle='#71818d'}else if(state.weather==='sandstorm'){ctx.fillStyle='#c69a67'}else{ctx.fillStyle='#78abd1'}
+      ctx.fillRect(0,0,w,h*.55);
+      ctx.fillStyle=state.weather==='clear'?'#f1d18b':'#ddd0ba';ctx.beginPath();ctx.arc(w*.78,h*.16,28,0,Math.PI*2);ctx.fill();
+    }
+    function mountains(){
+      ctx.fillStyle=state.city==='تعز'||state.city==='مأرب'?'#7d6b57':'#a18b6d';
+      ctx.beginPath();ctx.moveTo(0,h*.55);
+      for(let x=0;x<=w;x+=w/10){ctx.lineTo(x,h*(.39+Math.sin(x*.013)*.035))}
+      ctx.lineTo(w,h*.55);ctx.fill();
+    }
+    function buildings(){
+      const base=h*.55;
+      for(let side=0;side<2;side++){
+        for(let i=0;i<7;i++){
+          const depth=((i*137+roadOffset*.4)%530)/530;
+          const y=base-depth*base*.25;
+          const bw=35+depth*100,bh=100+depth*170;
+          const x=side===0?w*.06+i*w*.08:w*.94-i*w*.08;
+          ctx.fillStyle=side===0?'#9b5738':'#b06d47';
+          ctx.fillRect(x-bw/2,y-bh,bw,bh);
+          ctx.fillStyle='#e6d4a7';
+          for(let yy=y-bh+18;yy<y-10;yy+=28)for(let xx=x-bw*.32;xx<x+bw*.32;xx+=22){
+            ctx.fillRect(xx,yy,7,10);
+          }
+        }
+      }
+    }
+    function road(){
+      const horizon=h*.55;
+      ctx.fillStyle='#bdaa84';ctx.fillRect(0,horizon,w,h-horizon);
+      ctx.fillStyle='#30343a';
+      ctx.beginPath();ctx.moveTo(w*.42,horizon);ctx.lineTo(w*.58,horizon);ctx.lineTo(w*.82,h);ctx.lineTo(w*.18,h);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#f1c85b';ctx.lineWidth=5;ctx.setLineDash([24,28]);ctx.lineDashOffset=(roadOffset*1.5)%52;
+      ctx.beginPath();ctx.moveTo(w*.5,horizon);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
+    }
+    function car(){
+      const x=w/2+Math.sin(yaw)*h*.05,y=h*.78;
+      ctx.save();ctx.translate(x,y);ctx.rotate(-yaw*.18);ctx.scale(w<700?.8:1,w<700?.8:1);
+      ctx.fillStyle='#17191d';ctx.fillRect(-58,22,23,45);ctx.fillRect(35,22,23,45);
+      ctx.fillStyle=state.color;ctx.fillRect(-52,-25,104,70);ctx.beginPath();ctx.moveTo(-38,-25);ctx.lineTo(-28,-52);ctx.lineTo(28,-52);ctx.lineTo(38,-25);ctx.fill();
+      ctx.fillStyle='#1d2b38';ctx.fillRect(-27,-47,54,25);ctx.fillStyle='#ffe9b0';ctx.fillRect(-41,-15,14,8);ctx.fillRect(27,-15,14,8);
+      ctx.fillStyle='#111';ctx.fillRect(-50,42,25,10);ctx.fillRect(25,42,25,10);ctx.restore();
+    }
+    function weatherFx(t){
+      ctx.fillStyle=state.weather==='rain'?'rgba(190,220,255,.35)':'rgba(220,190,130,.32)';
+      for(let i=0;i<70;i++){
+        const x=(i*83+t*.06*(state.weather==='sandstorm'?4:1))%w,y=(i*47+t*.12)%h;
+        ctx.fillRect(x,y,state.weather==='rain'?1:2,state.weather==='rain'?14:2);
+      }
+    }
+    function frame(t){
+      const dt=Math.min((t-last)/1000,.05);last=t;
+      if(started){
+        if(input.gas)speed+=18*dt;if(input.brake)speed*=Math.pow(.05,dt);speed=Math.max(-8,Math.min(30,speed));if(!input.gas&&!input.brake)speed*=Math.pow(.78,dt);
+        if(input.left)yaw-=1.8*dt*Math.sign(speed||1);if(input.right)yaw+=1.8*dt*Math.sign(speed||1);
+        roadOffset=(roadOffset+speed*6*dt)%530;
+        document.getElementById('speedValue').textContent=Math.round(Math.abs(speed)*3.2);
+      }
+      ctx.clearRect(0,0,w,h);sky();mountains();buildings();road();weatherFx(t);car();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
